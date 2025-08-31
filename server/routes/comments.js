@@ -19,7 +19,7 @@ router.post("/:itemId", auth, async (req, res) => {
   }
 });
 // Get comments for an item
-router.get("/:itemId", async (req, res) => {
+router.get("/item/:itemId", async (req, res) => {
   try {
     const comments = await Comment.find({ itemId: req.params.itemId })
       .populate("userId", "name avatarUrl")
