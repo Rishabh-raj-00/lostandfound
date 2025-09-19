@@ -41,10 +41,8 @@ export default function Profile() {
     });
   }, []);
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    accept: {
-      'image/*': ['.jpeg', '.jpg', '.png', '.gif']
-    },
+  const { getRootProps, getInputProps } = useDropzone({
+    accept: { "image/*": [".jpeg", ".jpg", ".png", ".gif"] },
     maxFiles: 1,
     onDrop: (acceptedFiles) => {
       setProfileImage(acceptedFiles[0]);
@@ -59,21 +57,33 @@ export default function Profile() {
   const handleSave = async () => {
     setIsLoading(true);
     try {
-      // Here you would typically upload the image to Cloudinary first
-      // Then update the user profile with the new data
-      
-      // For now, we'll just simulate the update
-      const updatedUser = { ...user, ...form };
+      let avatarUrl = user?.avatarUrl;
+
+      // If image selected, upload to backend/cloud
       if (profileImage) {
-        updatedUser.avatarUrl = URL.createObjectURL(profileImage);
+        const formData = new FormData();
+        formData.append("avatar", profileImage);
+
+        const uploadRes = await api.post("/api/users/profile/avatar", formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+
+        avatarUrl = uploadRes.data.user?.avatarUrl;
       }
-      
+
+      // Update profile in backend
+      const updateRes = await api.put("/api/users/profile", {
+        ...form,
+        avatarUrl,
+      });
+
+      const updatedUser = updateRes.data;
       localStorage.setItem("user", JSON.stringify(updatedUser));
       setUser(updatedUser);
       setIsEditing(false);
       toast.success("Profile updated successfully!");
     } catch (err) {
-      toast.error("Failed to update profile");
+      toast.error(err.response?.data?.error || "Failed to update profile");
     } finally {
       setIsLoading(false);
     }
@@ -166,7 +176,12 @@ export default function Profile() {
               <div className="relative inline-block">
                 <div className="w-32 h-32 rounded-full overflow-hidden bg-gradient-to-br from-primary-500 to-secondary-500 p-1">
                   <img
-                    src={profileImage ? URL.createObjectURL(profileImage) : user?.avatarUrl || `https://ui-avatars.com/api/?name=${user?.name}&size=128&background=0ea5e9&color=fff`}
+                    src={
+                      profileImage
+                        ? URL.createObjectURL(profileImage)
+                        : user?.avatarUrl ||
+                          `https://ui-avatars.com/api/?name=${user?.name}&size=128&background=0ea5e9&color=fff`
+                    }
                     alt={user?.name}
                     className="w-full h-full rounded-full object-cover"
                   />

@@ -26,6 +26,7 @@ export default function ItemDetails() {
   const [newComment, setNewComment] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isCommenting, setIsCommenting] = useState(false);
+  const [error, setError] = useState("");
   const [user] = useState(JSON.parse(localStorage.getItem("user")));
 
   useEffect(() => {
@@ -35,6 +36,7 @@ export default function ItemDetails() {
   const fetchData = async () => {
     try {
       setIsLoading(true);
+      setError("");
       const [itemRes, commentsRes] = await Promise.all([
         api.get(`/api/items/${id}`),
         api.get(`/api/comments/${id}`)
@@ -42,8 +44,8 @@ export default function ItemDetails() {
       setItem(itemRes.data);
       setComments(commentsRes.data);
     } catch (err) {
+      setError("Failed to load item details. Please try again later.");
       toast.error("Failed to load item details");
-      navigate("/items");
     } finally {
       setIsLoading(false);
     }
@@ -93,6 +95,22 @@ export default function ItemDetails() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500"></div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold mb-4 text-red-600">{error}</h2>
+          <button
+            onClick={fetchData}
+            className="glass-button"
+          >
+            Retry
+          </button>
+        </div>
       </div>
     );
   }

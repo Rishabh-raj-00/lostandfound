@@ -42,11 +42,19 @@ export default function Dashboard() {
       const itemsRes = await api.get("/api/items");
       const userItems = itemsRes.data.filter(item => item.postedBy._id === userData._id);
       
+      // Fetch comments count for user's items
+      let commentsCount = 0;
+      for (const item of userItems) {
+        try {
+          const commentsRes = await api.get(`/api/comments/item/${item._id}`);
+          commentsCount += commentsRes.data.length;
+        } catch {}
+      }
       setStats({
         totalItems: userItems.length,
         foundItems: userItems.filter(item => item.status === "found").length,
         lostItems: userItems.filter(item => item.status === "lost").length,
-        comments: 0 // This would need a separate API call
+        comments: commentsCount
       });
 
       setRecentItems(userItems.slice(0, 5));

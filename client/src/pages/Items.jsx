@@ -16,6 +16,7 @@ export default function Items() {
     search: ""
   });
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
   const [viewMode, setViewMode] = useState("grid"); // grid or list
 
   useEffect(() => {
@@ -29,10 +30,21 @@ export default function Items() {
   const fetchItems = async () => {
     try {
       setIsLoading(true);
+      setError("");
       const query = new URLSearchParams(filters).toString();
       const res = await api.get(`/api/items?${query}`);
-      setItems(res.data);
+      // Defensive: ensure items is always an array
+      // Handle both old and new API response shapes
+      if (Array.isArray(res.data)) {
+        setItems(res.data);
+      } else if (Array.isArray(res.data.items)) {
+        setItems(res.data.items);
+      } else {
+        setItems([]);
+      }
     } catch (err) {
+      setItems([]); // Defensive: always set to array on error
+      setError("Failed to load items. Please try again later.");
       toast.error("Failed to load items");
     } finally {
       setIsLoading(false);
@@ -40,7 +52,7 @@ export default function Items() {
   };
 
   const applyFilters = () => {
-    let filtered = [...items];
+    let filtered = [...(Array.isArray(items) ? items : [])];
 
     if (filters.search) {
       filtered = filtered.filter(item =>
@@ -74,6 +86,22 @@ export default function Items() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500"></div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold mb-4 text-red-600">{error}</h2>
+          <button
+            onClick={fetchItems}
+            className="glass-button"
+          >
+            Retry
+          </button>
+        </div>
       </div>
     );
   }

@@ -65,17 +65,36 @@ export default function NewItem() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
-
     try {
-      // Here you would typically upload images to Cloudinary first
-      // Then create the item with the image URLs
-      
+      // 1. Create the item first (without images)
       const itemData = {
         ...form,
-        imageUrls: images.map(img => img.preview) // In real app, these would be Cloudinary URLs
+        imageUrls: [],
       };
-
-      await api.post("/api/items", itemData);
+      // Convert location to GeoJSON if lat/lng provided
+      if (form.location.lat && form.location.lng) {
+        itemData.location = {
+          type: "Point",
+          coordinates: [
+            Number(form.location.lng),
+            Number(form.location.lat)
+          ]
+        };
+      }
+      const res = await api.post("/api/items", itemData);
+      const item = res.data;
+      let imageUrls = [];
+      // 2. If images, upload them to backend/cloud
+      if (images.length > 0) {
+        const formData = new FormData();
+        images.forEach(img => formData.append("images", img.file));
+        const uploadRes = await api.post(`/api/items/${item._id}/images`, formData, {
+          headers: { "Content-Type": "multipart/form-data" }
+        });
+        imageUrls = uploadRes.data.imageUrls;
+      }
+      // 3. Optionally update the item with imageUrls (if backend doesn't auto-update)
+      // Not needed if /images endpoint already updates item
       toast.success("Item posted successfully!");
       navigate("/items");
     } catch (err) {
@@ -84,6 +103,7 @@ export default function NewItem() {
       setIsLoading(false);
     }
   };
+
 
   const categories = [
     "Electronics",
@@ -260,6 +280,31 @@ export default function NewItem() {
                   placeholder="Longitude"
                 />
               </div>
+              <button
+    type="button"
+    onClick={() => {
+      if (!navigator.geolocation) {
+        toast.error("Geolocation is not supported by your browser");
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          setForm({
+            ...form,
+            location: { lat: latitude.toFixed(6), lng: longitude.toFixed(6) },
+          });
+          toast.success("Current location fetched!");
+        },
+        (err) => {
+          toast.error("Failed to fetch location: " + err.message);
+        }
+      );
+    }}
+    className="mt-3 px-4 py-2 rounded-lg bg-primary-600 text-white hover:bg-primary-700 transition-colors"
+  >
+    Use Current Location
+  </button>
               <p className="text-xs text-slate-500 mt-2">
                 You can get coordinates from Google Maps by right-clicking on a location
               </p>
