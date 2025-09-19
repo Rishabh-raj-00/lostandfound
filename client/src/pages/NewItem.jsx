@@ -103,7 +103,7 @@ export default function NewItem() {
       setIsLoading(false);
     }
   };
-
+  
 
   const categories = [
     "Electronics",

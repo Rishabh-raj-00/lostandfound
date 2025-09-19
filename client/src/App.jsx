@@ -12,6 +12,8 @@ import Profile from "./pages/Profile";
 import Chat from "./pages/Chat";
 import NavBar from "./components/NavBar";
 import TestComponent from "./components/TestComponent";
+import Settings from "./pages/Settings";
+
 
 export default function App() {
   const [isDarkMode, setIsDarkMode] = useState(false);
@@ -67,6 +69,7 @@ export default function App() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/chat" element={<Chat />} />
             <Route path="/test" element={<TestComponent />} />
+            <Route path="/settings" element={<Settings />} />
           </Routes>
         </div>
         <Toaster 

@@ -42,19 +42,11 @@ export default function Dashboard() {
       const itemsRes = await api.get("/api/items");
       const userItems = itemsRes.data.filter(item => item.postedBy._id === userData._id);
       
-      // Fetch comments count for user's items
-      let commentsCount = 0;
-      for (const item of userItems) {
-        try {
-          const commentsRes = await api.get(`/api/comments/item/${item._id}`);
-          commentsCount += commentsRes.data.length;
-        } catch {}
-      }
       setStats({
         totalItems: userItems.length,
         foundItems: userItems.filter(item => item.status === "found").length,
         lostItems: userItems.filter(item => item.status === "lost").length,
-        comments: commentsCount
+        comments: 0 // This would need a separate API call
       });
 
       setRecentItems(userItems.slice(0, 5));
@@ -119,22 +111,7 @@ export default function Dashboard() {
               Welcome back, {user?.name}! Here's what's happening with your items.
             </p>
           </div>
-          <div className="flex items-center space-x-3">
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="p-3 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
-            >
-              <Bell size={20} />
-            </motion.button>
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="p-3 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
-            >
-              <Settings size={20} />
-            </motion.button>
-          </div>
+        
         </div>
       </motion.div>
 
@@ -256,10 +233,14 @@ export default function Dashboard() {
             <p className="text-slate-600 dark:text-slate-400 mb-4">
               Start by reporting your first lost or found item
             </p>
-            <Link to="/items/new" className="glass-button">
-              <Plus className="mr-2" size={20} />
-              Report Item
-            </Link>
+            <Link 
+  to="/items/new" 
+  className="glass-button inline-flex items-center space-x-2"
+>
+  <Plus size={20} />
+  <span>Report Item</span>
+</Link>
+
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Search, Filter, MapPin, Calendar, Eye } from "lucide-react";
+import { Search, Filter, MapPin, Eye } from "lucide-react";
 import api from "../api";
 import Filters from "../components/Filters";
 import ItemCard from "../components/ItemCard";
 import toast from "react-hot-toast";
 
 export default function Items() {
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState([]); // array of items
   const [filteredItems, setFilteredItems] = useState([]);
   const [filters, setFilters] = useState({
     status: "",
@@ -16,12 +16,18 @@ export default function Items() {
     search: ""
   });
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
   const [viewMode, setViewMode] = useState("grid"); // grid or list
+  const [pagination, setPagination] = useState({
+    totalPages: 1,
+    currentPage: 1,
+    total: 0,
+    hasNext: false,
+    hasPrev: false
+  });
 
   useEffect(() => {
     fetchItems();
-  }, []);
+  }, [filters]);
 
   useEffect(() => {
     applyFilters();
@@ -30,21 +36,23 @@ export default function Items() {
   const fetchItems = async () => {
     try {
       setIsLoading(true);
-      setError("");
       const query = new URLSearchParams(filters).toString();
       const res = await api.get(`/api/items?${query}`);
-      // Defensive: ensure items is always an array
-      // Handle both old and new API response shapes
-      if (Array.isArray(res.data)) {
-        setItems(res.data);
-      } else if (Array.isArray(res.data.items)) {
-        setItems(res.data.items);
-      } else {
-        setItems([]);
-      }
+
+      // Ensure items is always an array
+      const fetchedItems = Array.isArray(res.data.items) ? res.data.items : [];
+      setItems(fetchedItems);
+
+      // store pagination info if needed
+      setPagination({
+        totalPages: res.data.totalPages || 1,
+        currentPage: res.data.currentPage || 1,
+        total: res.data.total || fetchedItems.length,
+        hasNext: res.data.hasNext || false,
+        hasPrev: res.data.hasPrev || false
+      });
+
     } catch (err) {
-      setItems([]); // Defensive: always set to array on error
-      setError("Failed to load items. Please try again later.");
       toast.error("Failed to load items");
     } finally {
       setIsLoading(false);
@@ -52,7 +60,9 @@ export default function Items() {
   };
 
   const applyFilters = () => {
-    let filtered = [...(Array.isArray(items) ? items : [])];
+    if (!Array.isArray(items)) return setFilteredItems([]);
+    
+    let filtered = [...items];
 
     if (filters.search) {
       filtered = filtered.filter(item =>
@@ -86,22 +96,6 @@ export default function Items() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500"></div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold mb-4 text-red-600">{error}</h2>
-          <button
-            onClick={fetchItems}
-            className="glass-button"
-          >
-            Retry
-          </button>
-        </div>
       </div>
     );
   }
@@ -232,7 +226,7 @@ export default function Items() {
       )}
 
       {/* Load More Button */}
-      {filteredItems.length > 0 && (
+      {filteredItems.length > 0 && pagination.hasNext && (
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -242,6 +236,9 @@ export default function Items() {
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
+            onClick={() => {
+              setFilters({ ...filters, page: pagination.currentPage + 1 });
+            }}
             className="glass-button"
           >
             Load More Items

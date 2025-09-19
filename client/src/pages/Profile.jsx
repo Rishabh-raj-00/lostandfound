@@ -1,13 +1,14 @@
+// client/src/pages/Profile.jsx
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { 
-  User, 
-  Mail, 
-  Camera, 
-  Save, 
-  Edit, 
-  X, 
-  MapPin, 
+import {
+  User,
+  Mail,
+  Camera,
+  Save,
+  Edit,
+  X,
+  MapPin,
   Calendar,
   Shield,
   Bell,
@@ -15,6 +16,7 @@ import {
   LogOut
 } from "lucide-react";
 import { useDropzone } from "react-dropzone";
+import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import api from "../api";
 
@@ -30,6 +32,8 @@ export default function Profile() {
   const [isLoading, setIsLoading] = useState(false);
   const [profileImage, setProfileImage] = useState(null);
 
+  const navigate = useNavigate();
+
   useEffect(() => {
     const userData = JSON.parse(localStorage.getItem("user"));
     setUser(userData);
@@ -42,7 +46,9 @@ export default function Profile() {
   }, []);
 
   const { getRootProps, getInputProps } = useDropzone({
-    accept: { "image/*": [".jpeg", ".jpg", ".png", ".gif"] },
+    accept: {
+      "image/*": [".jpeg", ".jpg", ".png", ".gif"]
+    },
     maxFiles: 1,
     onDrop: (acceptedFiles) => {
       setProfileImage(acceptedFiles[0]);
@@ -98,6 +104,12 @@ export default function Profile() {
     });
     setProfileImage(null);
     setIsEditing(false);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("user");
+    toast.success("Logged out!");
+    navigate("/login");
   };
 
   const stats = [
@@ -198,10 +210,12 @@ export default function Profile() {
                   </motion.div>
                 )}
               </div>
-              
+
               <h2 className="text-2xl font-bold mt-4">{user?.name}</h2>
-              <p className="text-slate-600 dark:text-slate-400">{user?.email}</p>
-              
+              <p className="text-slate-600 dark:text-slate-400">
+                {user?.email}
+              </p>
+
               {user?.city && (
                 <div className="flex items-center justify-center mt-2 text-sm text-slate-500">
                   <MapPin size={16} className="mr-1" />
@@ -224,7 +238,9 @@ export default function Profile() {
                   >
                     <Icon className="mx-auto mb-2 text-primary-500" size={20} />
                     <div className="text-lg font-bold">{stat.value}</div>
-                    <div className="text-xs text-slate-600 dark:text-slate-400">{stat.label}</div>
+                    <div className="text-xs text-slate-600 dark:text-slate-400">
+                      {stat.label}
+                    </div>
                   </motion.div>
                 );
               })}
@@ -232,19 +248,22 @@ export default function Profile() {
 
             {/* Quick Actions */}
             <div className="space-y-2">
-              <button className="w-full flex items-center justify-between p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+              {/* Settings Button → redirect */}
+              <button
+                onClick={() => navigate("/settings")}
+                className="w-full flex items-center justify-between p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors"
+              >
                 <div className="flex items-center">
                   <Settings className="mr-3 text-slate-500" size={20} />
                   <span>Settings</span>
                 </div>
               </button>
-              <button className="w-full flex items-center justify-between p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
-                <div className="flex items-center">
-                  <Bell className="mr-3 text-slate-500" size={20} />
-                  <span>Notifications</span>
-                </div>
-              </button>
-              <button className="w-full flex items-center justify-between p-3 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-red-600">
+
+              {/* Logout */}
+              <button
+                onClick={handleLogout}
+                className="w-full flex items-center justify-between p-3 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-red-600"
+              >
                 <div className="flex items-center">
                   <LogOut className="mr-3" size={20} />
                   <span>Logout</span>
@@ -262,11 +281,11 @@ export default function Profile() {
         >
           <div className="glass-card p-6">
             <h3 className="text-xl font-semibold mb-6">Profile Information</h3>
-            
+
             <div className="space-y-6">
               {/* Name */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                <label className="block text-sm font-medium mb-2">
                   Full Name
                 </label>
                 {isEditing ? (
@@ -276,7 +295,6 @@ export default function Profile() {
                     value={form.name}
                     onChange={handleChange}
                     className="glass-input w-full"
-                    placeholder="Enter your full name"
                   />
                 ) : (
                   <div className="p-3 bg-slate-50 dark:bg-slate-700/50 rounded-lg">
@@ -287,7 +305,7 @@ export default function Profile() {
 
               {/* Email */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                <label className="block text-sm font-medium mb-2">
                   Email Address
                 </label>
                 {isEditing ? (
@@ -297,7 +315,6 @@ export default function Profile() {
                     value={form.email}
                     onChange={handleChange}
                     className="glass-input w-full"
-                    placeholder="Enter your email"
                   />
                 ) : (
                   <div className="p-3 bg-slate-50 dark:bg-slate-700/50 rounded-lg">
@@ -308,9 +325,7 @@ export default function Profile() {
 
               {/* City */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                  City
-                </label>
+                <label className="block text-sm font-medium mb-2">City</label>
                 {isEditing ? (
                   <input
                     name="city"
@@ -318,7 +333,6 @@ export default function Profile() {
                     value={form.city}
                     onChange={handleChange}
                     className="glass-input w-full"
-                    placeholder="Enter your city"
                   />
                 ) : (
                   <div className="p-3 bg-slate-50 dark:bg-slate-700/50 rounded-lg">
@@ -329,9 +343,7 @@ export default function Profile() {
 
               {/* Bio */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                  Bio
-                </label>
+                <label className="block text-sm font-medium mb-2">Bio</label>
                 {isEditing ? (
                   <textarea
                     name="bio"
@@ -339,7 +351,6 @@ export default function Profile() {
                     onChange={handleChange}
                     rows={4}
                     className="glass-input w-full resize-none"
-                    placeholder="Tell us about yourself..."
                   />
                 ) : (
                   <div className="p-3 bg-slate-50 dark:bg-slate-700/50 rounded-lg">
@@ -350,11 +361,13 @@ export default function Profile() {
 
               {/* Member Since */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                <label className="block text-sm font-medium mb-2">
                   Member Since
                 </label>
                 <div className="p-3 bg-slate-50 dark:bg-slate-700/50 rounded-lg">
-                  {user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : "Unknown"}
+                  {user?.createdAt
+                    ? new Date(user.createdAt).toLocaleDateString()
+                    : "Unknown"}
                 </div>
               </div>
             </div>
@@ -375,27 +388,33 @@ export default function Profile() {
                 </div>
                 <div>
                   <p className="font-medium">Item found successfully</p>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">iPhone 13 - 2 days ago</p>
+                  <p className="text-sm text-slate-600 dark:text-slate-400">
+                    iPhone 13 - 2 days ago
+                  </p>
                 </div>
               </div>
-              
+
               <div className="flex items-center space-x-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-700/50">
                 <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/20 rounded-full flex items-center justify-center">
                   <User className="text-blue-600" size={20} />
                 </div>
                 <div>
                   <p className="font-medium">New item posted</p>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">Lost keys - 1 week ago</p>
+                  <p className="text-sm text-slate-600 dark:text-slate-400">
+                    Lost keys - 1 week ago
+                  </p>
                 </div>
               </div>
-              
+
               <div className="flex items-center space-x-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-700/50">
                 <div className="w-10 h-10 bg-purple-100 dark:bg-purple-900/20 rounded-full flex items-center justify-center">
                   <Bell className="text-purple-600" size={20} />
                 </div>
                 <div>
                   <p className="font-medium">Profile updated</p>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">2 weeks ago</p>
+                  <p className="text-sm text-slate-600 dark:text-slate-400">
+                    2 weeks ago
+                  </p>
                 </div>
               </div>
             </div>

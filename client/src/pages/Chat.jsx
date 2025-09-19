@@ -14,8 +14,6 @@ import {
   Circle
 } from "lucide-react";
 import toast from "react-hot-toast";
-import socket from "../socket";
-import api from "../api";
 
 export default function Chat() {
   const [messages, setMessages] = useState([]);
@@ -25,132 +23,109 @@ export default function Chat() {
   const messagesEndRef = useRef(null);
   const [user] = useState(JSON.parse(localStorage.getItem("user")));
 
-  const [chats, setChats] = useState([]);
-
-  // Fetch conversations from backend on mount
-  useEffect(() => {
-    async function fetchChats() {
-      try {
-        const res = await api.get("/api/chat/conversations");
-        setChats(res.data);
-      } catch (err) {
-        toast.error("Failed to load conversations");
-      }
+  // Mock data for demonstration
+  const chats = [
+    {
+      id: 1,
+      name: "John Doe",
+      avatar: "https://ui-avatars.com/api/?name=John+Doe&size=40&background=0ea5e9&color=fff",
+      lastMessage: "I think I found your keys!",
+      time: "2 min ago",
+      unread: 2,
+      online: true
+    },
+    {
+      id: 2,
+      name: "Jane Smith",
+      avatar: "https://ui-avatars.com/api/?name=Jane+Smith&size=40&background=8b5cf6&color=fff",
+      lastMessage: "Can you describe the wallet?",
+      time: "1 hour ago",
+      unread: 0,
+      online: false
+    },
+    {
+      id: 3,
+      name: "Mike Johnson",
+      avatar: "https://ui-avatars.com/api/?name=Mike+Johnson&size=40&background=10b981&color=fff",
+      lastMessage: "Thanks for helping me find my phone!",
+      time: "3 hours ago",
+      unread: 0,
+      online: true
     }
-    fetchChats();
-  }, []);
+  ];
 
-  // Socket.IO setup
-  useEffect(() => {
-    if (!user) return;
-    socket.connect();
-    socket.emit("join", user._id);
-
-    // Listen for new messages
-    socket.on("receive_message", (msg) => {
-      if (selectedChat && msg.senderId === selectedChat._id) {
-        setMessages((prev) => [...prev, {
-          id: Date.now(),
-          sender: selectedChat.name,
-          message: msg.message,
-          time: new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          isOwn: false
-        }]);
-        scrollToBottom();
-      }
-    });
-
-    // Listen for typing indicator
-    socket.on("user_typing", (data) => {
-      if (selectedChat && data.senderId === selectedChat._id) {
-        setIsTyping(data.isTyping);
-      }
-    });
-
-    // Listen for new conversations (optional)
-    socket.on("new_conversation", (conv) => {
-      setChats((prev) => [conv, ...prev]);
-    });
-
-    return () => {
-      socket.disconnect();
-      socket.off();
-    };
-  }, [selectedChat, user]);
-
-  // Fetch messages for selected chat
-  useEffect(() => {
-    async function fetchMessages() {
-      if (!selectedChat) return;
-      try {
-        const res = await api.get(`/api/chat/messages/${selectedChat._id}`);
-        setMessages(res.data.map(m => ({
-          id: m._id,
-          sender: m.senderId === user._id ? "You" : selectedChat.name,
-          message: m.message,
-          time: new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          isOwn: m.senderId === user._id
-        })));
-        scrollToBottom();
-      } catch (err) {
-        toast.error("Failed to load messages");
-      }
+  const mockMessages = [
+    {
+      id: 1,
+      sender: "John Doe",
+      message: "Hi! I think I found your keys!",
+      time: "2:30 PM",
+      isOwn: false
+    },
+    {
+      id: 2,
+      sender: "You",
+      message: "Really? That's amazing! Where did you find them?",
+      time: "2:31 PM",
+      isOwn: true
+    },
+    {
+      id: 3,
+      sender: "John Doe",
+      message: "I found them near the coffee shop on Main Street",
+      time: "2:32 PM",
+      isOwn: false
+    },
+    {
+      id: 4,
+      sender: "You",
+      message: "That's exactly where I lost them! Can we meet up?",
+      time: "2:33 PM",
+      isOwn: true
     }
-    fetchMessages();
+  ];
+
+  useEffect(() => {
+    if (selectedChat) {
+      setMessages(mockMessages);
+      scrollToBottom();
+    }
   }, [selectedChat]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const handleSendMessage = async () => {
-    if (!newMessage.trim() || !selectedChat) return;
-    const msgObj = {
-      senderId: user._id,
-      recipientId: selectedChat._id,
-      message: newMessage
+  const handleSendMessage = () => {
+    if (!newMessage.trim()) return;
+
+    const message = {
+      id: Date.now(),
+      sender: "You",
+      message: newMessage,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      isOwn: true
     };
-    try {
-      // Emit message via socket
-      socket.emit("send_message", msgObj);
-      // Optimistically update UI
-      setMessages([...messages, {
-        id: Date.now(),
-        sender: "You",
-        message: newMessage,
+
+    setMessages([...messages, message]);
+    setNewMessage("");
+    
+    // Simulate typing indicator
+    setIsTyping(true);
+    setTimeout(() => {
+      setIsTyping(false);
+      const reply = {
+        id: Date.now() + 1,
+        sender: selectedChat.name,
+        message: "Thanks for the message! I'll get back to you soon.",
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        isOwn: true
-      }]);
-      setNewMessage("");
-      scrollToBottom();
-    } catch (err) {
-      toast.error("Failed to send message");
-    }
-  };
+        isOwn: false
+      };
+      setMessages(prev => [...prev, reply]);
+    }, 2000);
 
-  // Typing indicator
-  const handleTyping = (e) => {
-    setNewMessage(e.target.value);
-    if (selectedChat) {
-      socket.emit("typing", {
-        senderId: user._id,
-        recipientId: selectedChat._id,
-        isTyping: true
-      });
-    }
+    scrollToBottom();
   };
-
-  // Stop typing indicator on blur
-  const handleBlur = () => {
-    if (selectedChat) {
-      socket.emit("typing", {
-        senderId: user._id,
-        recipientId: selectedChat._id,
-        isTyping: false
-      });
-    }
-  };
-
 
   const handleKeyPress = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
