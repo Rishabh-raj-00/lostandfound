@@ -1,18 +1,13 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { 
-  User, 
   Search, 
   Plus, 
   MessageCircle, 
   MapPin, 
   Calendar,
   TrendingUp,
-  Eye,
-  Heart,
-  Share2,
-  Settings,
-  Bell
+  Eye
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import api from "../api";
@@ -36,21 +31,47 @@ export default function Dashboard() {
   const fetchDashboardData = async () => {
     try {
       const userData = JSON.parse(localStorage.getItem("user"));
+      if (!userData) {
+        toast.error("No user found, please log in again.");
+        return;
+      }
       setUser(userData);
 
-      // Fetch user's items
+      // ✅ Fetch items
       const itemsRes = await api.get("/api/items");
-      const userItems = itemsRes.data.filter(item => item.postedBy._id === userData._id);
-      
+      const items = Array.isArray(itemsRes.data) 
+        ? itemsRes.data 
+        : itemsRes.data.items || [];
+
+      const userItems = items.filter(item => item.postedBy?._id === userData._id);
+
+      // ✅ Fetch comments count
+      let totalComments = 0;
+      for (const item of userItems) {
+        try {
+          const commentsRes = await api.get(`/api/comments/${item._id}`);
+          totalComments += commentsRes.data.length;
+        } catch (err) {
+          console.error("Error fetching comments for item", item._id, err);
+        }
+      }
+
+      // ✅ Update stats
       setStats({
         totalItems: userItems.length,
         foundItems: userItems.filter(item => item.status === "found").length,
         lostItems: userItems.filter(item => item.status === "lost").length,
-        comments: 0 // This would need a separate API call
+        comments: totalComments
       });
 
-      setRecentItems(userItems.slice(0, 5));
+      // ✅ Sort recent items
+      const sortedItems = [...userItems].sort(
+        (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+      );
+      setRecentItems(sortedItems.slice(0, 5));
+
     } catch (err) {
+      console.error(err);
       toast.error("Failed to load dashboard data");
     } finally {
       setIsLoading(false);
@@ -70,48 +91,37 @@ export default function Dashboard() {
       title: "Total Items",
       value: stats.totalItems,
       icon: Search,
-      color: "from-blue-500 to-blue-600",
-      bgColor: "bg-blue-500/10"
+      color: "from-blue-500 to-blue-600"
     },
     {
       title: "Found Items",
       value: stats.foundItems,
       icon: Eye,
-      color: "from-green-500 to-green-600",
-      bgColor: "bg-green-500/10"
+      color: "from-green-500 to-green-600"
     },
     {
       title: "Lost Items",
       value: stats.lostItems,
       icon: MapPin,
-      color: "from-orange-500 to-orange-600",
-      bgColor: "bg-orange-500/10"
+      color: "from-orange-500 to-orange-600"
     },
     {
       title: "Comments",
       value: stats.comments,
       icon: MessageCircle,
-      color: "from-purple-500 to-purple-600",
-      bgColor: "bg-purple-500/10"
+      color: "from-purple-500 to-purple-600"
     }
   ];
 
   return (
     <div className="min-h-screen py-8">
       {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mb-8"
-      >
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold gradient-text">Dashboard</h1>
-            <p className="text-slate-600 dark:text-slate-400 mt-2">
-              Welcome back, {user?.name}! Here's what's happening with your items.
-            </p>
-          </div>
-        
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
+        <div>
+          <h1 className="text-3xl font-bold gradient-text">Dashboard</h1>
+          <p className="text-slate-600 dark:text-slate-400 mt-2">
+            Welcome back, {user?.name}! Here's what's happening with your items.
+          </p>
         </div>
       </motion.div>
 
@@ -147,20 +157,11 @@ export default function Dashboard() {
       </motion.div>
 
       {/* Quick Actions */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="mb-8"
-      >
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="mb-8">
         <h2 className="text-xl font-semibold mb-4">Quick Actions</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Link to="/items/new">
-            <motion.div
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="glass-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer"
-            >
+            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="glass-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer">
               <div className="flex items-center space-x-4">
                 <div className="w-12 h-12 bg-gradient-to-br from-primary-500 to-primary-600 rounded-xl flex items-center justify-center">
                   <Plus className="text-white" size={24} />
@@ -174,11 +175,7 @@ export default function Dashboard() {
           </Link>
 
           <Link to="/items">
-            <motion.div
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="glass-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer"
-            >
+            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="glass-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer">
               <div className="flex items-center space-x-4">
                 <div className="w-12 h-12 bg-gradient-to-br from-secondary-500 to-secondary-600 rounded-xl flex items-center justify-center">
                   <Search className="text-white" size={24} />
@@ -192,11 +189,7 @@ export default function Dashboard() {
           </Link>
 
           <Link to="/chat">
-            <motion.div
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="glass-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer"
-            >
+            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="glass-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer">
               <div className="flex items-center space-x-4">
                 <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center">
                   <MessageCircle className="text-white" size={24} />
@@ -212,11 +205,7 @@ export default function Dashboard() {
       </motion.div>
 
       {/* Recent Items */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3 }}
-      >
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-semibold">Recent Items</h2>
           <Link to="/items" className="text-primary-600 hover:text-primary-500 font-medium">
@@ -233,14 +222,10 @@ export default function Dashboard() {
             <p className="text-slate-600 dark:text-slate-400 mb-4">
               Start by reporting your first lost or found item
             </p>
-            <Link 
-  to="/items/new" 
-  className="glass-button inline-flex items-center space-x-2"
->
-  <Plus size={20} />
-  <span>Report Item</span>
-</Link>
-
+            <Link to="/items/new" className="glass-button inline-flex items-center space-x-2">
+              <Plus size={20} />
+              <span>Report Item</span>
+            </Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
