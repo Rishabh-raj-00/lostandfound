@@ -37,11 +37,14 @@ const limiter = rateLimit({
 });
 app.use(limiter);
 
-// CORS and body parsing
+// CORS must be FIRST middleware
 app.use(cors({
-  origin: process.env.CLIENT_URL || "http://localhost:5173",
-  credentials: true
+  origin: process.env.CLIENT_URL || "http://localhost:5173"||        "http://localhost:5000",
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
 }));
+// Security, compression, rate limiting, then body parsing
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 app.use(morgan("dev"));
